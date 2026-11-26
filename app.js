@@ -60,8 +60,8 @@
     var r = rotatedSize();
     resizeW.value = state.outW || r.w;
     resizeH.value = state.outH || r.h;
-    origSizeEl.textContent = 'မူရင်းအရွယ်: ' + state.img.naturalWidth + ' × ' + state.img.naturalHeight +
-      ' px  •  Crop ပြီးအရွယ်: ' + r.w + ' × ' + r.h + ' px';
+    origSizeEl.textContent = 'Original size: ' + state.img.naturalWidth + ' × ' + state.img.naturalHeight +
+      ' px  •  Cropped size: ' + r.w + ' × ' + r.h + ' px';
   }
 
   function render() {
@@ -97,7 +97,7 @@
       var mime = formatSelect.value;
       var q = mime === 'image/png' ? undefined : qualityInput.value / 100;
       previewCanvas.toBlob(function (blob) {
-        outputSizeEl.textContent = 'ထွက်မယ့်ဖိုင်အရွယ်အစား: ' + (blob ? formatBytes(blob.size) : '—') +
+        outputSizeEl.textContent = 'Output file size: ' + (blob ? formatBytes(blob.size) : '—') +
           ' (' + previewCanvas.width + ' × ' + previewCanvas.height + ' px)';
       }, mime, q);
     }, 250);
@@ -114,7 +114,7 @@
 
   function loadFile(file) {
     if (!file || !file.type || file.type.indexOf('image/') !== 0) {
-      setStatus('⚠️ ပုံဖိုင်ပဲ ရွေးပေးပါ — Please choose an image file.');
+      setStatus('⚠️ Please choose an image file.');
       return;
     }
     var reader = new FileReader();
@@ -140,9 +140,9 @@
         setControlsEnabled(true);
         syncResizeInputs();
         render();
-        setStatus('✅ ပုံတင်ပြီးပါပြီ — အောက်က tool တွေနဲ့ ပြင်လို့ရပါပြီ။');
+        setStatus('✅ Image uploaded — you can now edit it with the tools below.');
       };
-      img.onerror = function () { setStatus('⚠️ ဒီပုံကို ဖွင့်လို့မရဘူး — Could not open this image.'); };
+      img.onerror = function () { setStatus('⚠️ Could not open this image.'); };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
@@ -191,7 +191,7 @@
       $(f.id).value = (f.id === 'brightness' || f.id === 'contrast' || f.id === 'saturation') ? 100 : 0;
       $(f.val).textContent = $(f.id).value + f.unit;
     });
-    syncResizeInputs(); render(); setStatus('↺ အားလုံး မူရင်းအတိုင်း ပြန်ထားပါပြီ။');
+    syncResizeInputs(); render(); setStatus('↺ Everything has been reset to the original.');
   });
   $('resetFiltersBtn').addEventListener('click', function () {
     FILTERS.forEach(function (f) {
@@ -235,9 +235,9 @@
   });
   applyResizeBtn.addEventListener('click', function () {
     var w = parseInt(resizeW.value, 10), h = parseInt(resizeH.value, 10);
-    if (!w || !h || w < 1 || h < 1) { setStatus('⚠️ Width/Height မှန်အောင်ရိုက်ပေးပါ။'); return; }
+    if (!w || !h || w < 1 || h < 1) { setStatus('⚠️ Please enter a valid Width / Height.'); return; }
     state.outW = w; state.outH = h; render();
-    setStatus('✅ Size ' + w + ' × ' + h + ' px ချမှတ်ပြီးပါပြီ။');
+    setStatus('✅ Size set to ' + w + ' × ' + h + ' px.');
   });
 
   // ---- Crop: drag on preview, inverse-transform back to source coords ----
@@ -303,7 +303,7 @@
     state.crop = { x: Math.round(nx), y: Math.round(ny), w: Math.round(nw), h: Math.round(nh) };
     var r = rotatedSize(); state.outW = r.w; state.outH = r.h;
     syncResizeInputs(); render();
-    setStatus('✅ Crop လုပ်ပြီးပါပြီ (' + state.crop.w + ' × ' + state.crop.h + ' px)။');
+    setStatus('✅ Cropped (' + state.crop.w + ' × ' + state.crop.h + ' px).');
   });
   document.querySelectorAll('[data-ratio]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -315,7 +315,7 @@
       })();
       state.cropMode = true;
       cropHint.classList.remove('hidden');
-      setStatus('✂️ Crop mode ဖွင့်ထားတယ် — ပုံပေါ်မှာ ဆွဲပြီး ဖြတ်ပါ။');
+      setStatus('✂️ Crop mode is on — drag on the image to crop.');
       setTimeout(function () { cropHint.classList.add('hidden'); }, 4000);
     });
   });
@@ -324,16 +324,16 @@
     state.crop = null; state.cropMode = false;
     document.querySelectorAll('[data-ratio]').forEach(function (b) { b.classList.remove('active'); });
     var r = rotatedSize(); state.outW = r.w; state.outH = r.h;
-    syncResizeInputs(); render(); setStatus('Crop ဖျက်ပြီးပါပြီ။');
+    syncResizeInputs(); render(); setStatus('Crop cleared.');
   });
 
   // ---- Background removal (CDN, graceful fallback) ----
   bgRemoveBtn.addEventListener('click', function () {
     if (!state.img) return;
-    setStatus('⏳ Background ဖျက်နေပါတယ်… (အင်တာနက်လိုပါတယ်)');
+    setStatus('⏳ Removing background… (internet required)');
     bgRemoveBtn.disabled = true;
     previewCanvas.toBlob(function (blob) {
-      if (!blob) { setStatus('⚠️ Background ဖျက်လို့မရဘူး — ပုံကို ပြန်တင်ကြည့်ပါ။'); bgRemoveBtn.disabled = false; return; }
+      if (!blob) { setStatus('⚠️ Could not remove the background — please try uploading the image again.'); bgRemoveBtn.disabled = false; return; }
       // Dynamic import so a CDN failure never breaks the rest of the page.
       var load = new Function('return import("https://cdn.jsdelivr.net/npm/@imgly/background-removal-browser@1.7.0/dist/index.mjs")');
       load().then(function (mod) {
@@ -355,9 +355,9 @@
         state.outW = img.naturalWidth; state.outH = img.naturalHeight;
         bgUndoBtn.disabled = false;
         syncResizeInputs(); render();
-        setStatus('✅ Background ဖျက်ပြီးပါပြီ — PNG နဲ့ သိမ်းရင် အကြည်ဖြစ်ပါမယ်။');
+        setStatus('✅ Background removed — save as PNG to keep transparency.');
       }).catch(function (err) {
-        setStatus('⚠️ Background ဖျက်လို့မရဘူး — အင်တာနက်ရှိမရှိ စစ်ပါ၊ ဒါမှမဟုတ် နောက်မှပြန်လုပ်ပါ။ ပုံမပျက်ပါဘူး။ (' + (err && err.message ? err.message : 'CDN error') + ')');
+        setStatus('⚠️ Could not remove the background — check your internet connection or try again later. Your image was not changed. (' + (err && err.message ? err.message : 'CDN error') + ')');
       }).finally(function () { bgRemoveBtn.disabled = false; });
     }, 'image/png');
   });
@@ -370,7 +370,7 @@
     }
     state.preBgImg = null; bgUndoBtn.disabled = true;
     var r = rotatedSize(); state.outW = r.w; state.outH = r.h;
-    syncResizeInputs(); render(); setStatus('Background မဖျက်ခင်ပုံ ပြန်ယူပြီးပါပြီ။');
+    syncResizeInputs(); render(); setStatus('Original image restored.');
   });
 
   // ---- Download ----
@@ -385,20 +385,20 @@
     var ext = mime === 'image/png' ? 'png' : mime === 'image/jpeg' ? 'jpg' : 'webp';
     var q = mime === 'image/png' ? undefined : qualityInput.value / 100;
     previewCanvas.toBlob(function (blob) {
-      if (!blob) { setStatus('⚠️ Download လုပ်လို့မရဘူး — ပြန်လုပ်ကြည့်ပါ။'); return; }
+      if (!blob) { setStatus('⚠️ Could not download — please try again.'); return; }
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = state.fileName + '-edited.' + ext;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      setStatus('✅ Download ပြီးပါပြီ — ' + a.download + ' (' + formatBytes(blob.size) + ')');
+      setStatus('✅ Download complete — ' + a.download + ' (' + formatBytes(blob.size) + ')');
     }, mime, q);
   });
 
   // ---- Share ----
   shareBtn.addEventListener('click', function () {
     var url = window.location.href;
-    function done() { setStatus('✅ Link ကူးပြီးပါပြီ — Share လို့ရပါပြီ!'); }
+    function done() { setStatus('✅ Link copied — ready to share!'); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
     } else { fallbackCopy(url); done(); }
