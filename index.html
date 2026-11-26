@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ပုံပြင်တဲ့ Tool — Free Image Editor</title>
+<meta name="description" content="အလကား ပုံပြင်တဲ့ tool — Background ဖျက်တာ၊ Size ပြောင်းတာ၊ Crop, Filter, Compress — ဖိုင်တွေ စက်ထဲကပဲ လုပ်တယ်၊ server ကို မတက်ဘူး။">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🖼️ <span>ပုံပြင်တဲ့ Tool</span> <small>Free Image Editor</small></div>
+  <button id="shareBtn" class="btn btn-ghost" type="button">🔗 Share / မျှဝေရန်</button>
+</header>
+
+<main class="layout">
+  <!-- Upload / preview -->
+  <section class="panel preview-panel">
+    <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="ပုံတင်ရန်">
+      <div class="drop-inner">
+        <div class="drop-icon">📷</div>
+        <p><strong>ပုံကို ဒီမှာချပါ</strong> <span class="en">Drop image here</span></p>
+        <p class="muted">သို့မဟုတ် ပုံကိုရွေးပါ — PNG, JPG, WebP, GIF, BMP</p>
+        <label class="btn btn-primary" for="fileInput">ပုံရွေးပါ <span class="en">Choose image</span></label>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <p class="muted small">🔒 ဖိုင်တွေ သင့်စက်ထဲကပဲ လုပ်ပါတယ် — server ကို လုံးဝမတက်ပါဘူး။</p>
+      </div>
+      <div id="previewWrap" class="preview-wrap hidden">
+        <canvas id="previewCanvas"></canvas>
+        <canvas id="originalCanvas" class="hidden"></canvas>
+        <div id="cropOverlay" class="crop-overlay hidden"></div>
+        <div id="cropHint" class="crop-hint hidden">Crop လုပ်ဖို့ ပုံပေါ်မှာ ဆွဲပါ — Drag on the image to crop</div>
+      </div>
+    </div>
+
+    <div id="fileInfo" class="file-info hidden">
+      <span id="fileName"></span>
+      <span id="fileMeta" class="muted"></span>
+    </div>
+
+    <div class="preview-actions">
+      <button id="compareBtn" class="btn" type="button" disabled>👁️ ဖိထားပြီး မူရင်းကြည့်ရန် <span class="en">Hold to compare</span></button>
+      <button id="resetBtn" class="btn" type="button" disabled>↺ အားလုံးပြန်စ <span class="en">Reset all</span></button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <!-- Controls -->
+  <aside class="panel controls">
+    <section class="group">
+      <h2>✂️ Crop / ဖြတ်တောက်ခြင်း</h2>
+      <div class="row">
+        <button class="btn chip" data-ratio="free" type="button">Free</button>
+        <button class="btn chip" data-ratio="1:1" type="button">1:1</button>
+        <button class="btn chip" data-ratio="4:3" type="button">4:3</button>
+        <button class="btn chip" data-ratio="16:9" type="button">16:9</button>
+        <button class="btn chip" data-ratio="3:4" type="button">3:4</button>
+      </div>
+      <p class="muted small">Ratio ရွေးပြီး ပုံပေါ်မှာ ဆွဲပါ။ <button id="clearCropBtn" class="link-btn" type="button">Crop ဖျက်ရန်</button></p>
+    </section>
+
+    <section class="group">
+      <h2>↻ လှည့်ခြင်း / Rotate &amp; Flip</h2>
+      <div class="row">
+        <button id="rotateLeft" class="btn" type="button" disabled>⟲ 90° ဘယ်</button>
+        <button id="rotateRight" class="btn" type="button" disabled>90° ညာ ⟳</button>
+      </div>
+      <div class="row">
+        <button id="flipH" class="btn" type="button" disabled>⇔ အလျားလိုက်</button>
+        <button id="flipV" class="btn" type="button" disabled>⇕ အထက်အောက်</button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>📐 Size / အရွယ်အစား</h2>
+      <label class="field">အကျယ် Width (px)
+        <input type="number" id="resizeW" min="1" max="8000" placeholder="—" disabled>
+      </label>
+      <label class="field">အမြင့် Height (px)
+        <input type="number" id="resizeH" min="1" max="8000" placeholder="—" disabled>
+      </label>
+      <label class="check"><input type="checkbox" id="keepAspect" checked> အချိုးထိန်းထားရန် <span class="en">Keep aspect ratio</span></label>
+      <button id="applyResizeBtn" class="btn" type="button" disabled>Size ချမှတ်ရန်</button>
+      <p class="muted small" id="origSize"></p>
+    </section>
+
+    <section class="group">
+      <h2>🎨 Filter / အရောင်</h2>
+      <label class="slider">Brightness <span id="brightnessVal">100%</span>
+        <input type="range" id="brightness" min="0" max="200" value="100" disabled>
+      </label>
+      <label class="slider">Contrast <span id="contrastVal">100%</span>
+        <input type="range" id="contrast" min="0" max="200" value="100" disabled>
+      </label>
+      <label class="slider">Saturation <span id="saturationVal">100%</span>
+        <input type="range" id="saturation" min="0" max="200" value="100" disabled>
+      </label>
+      <label class="slider">Grayscale <span id="grayscaleVal">0%</span>
+        <input type="range" id="grayscale" min="0" max="100" value="0" disabled>
+      </label>
+      <label class="slider">Blur <span id="blurVal">0px</span>
+        <input type="range" id="blur" min="0" max="10" value="0" step="0.5" disabled>
+      </label>
+      <button id="resetFiltersBtn" class="btn" type="button" disabled>Filter ပြန်စ</button>
+    </section>
+
+    <section class="group">
+      <h2>🧹 Background ဖျက်ခြင်း</h2>
+      <p class="muted small">အင်တာနက်ရှိရင် AI နဲ့ နောက်ခံဖျက်ပေးပါတယ်။ မရရင် အမှားပြပြီး ပုံကိုမဖျက်ပါဘူး။</p>
+      <button id="bgRemoveBtn" class="btn btn-primary" type="button" disabled>Background ဖျက်ရန် <span class="en">Remove background</span></button>
+      <button id="bgUndoBtn" class="btn" type="button" disabled>မဖျက်ခင်ပုံပြန်ယူ</button>
+    </section>
+
+    <section class="group">
+      <h2>💾 Download / သိမ်းဆည်းခြင်း</h2>
+      <label class="field">ဖိုင်အမျိုးအစား Format
+        <select id="formatSelect" disabled>
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg" selected>JPG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+      </label>
+      <label class="slider">Quality / အရည်အသွေး <span id="qualityVal">90%</span>
+        <input type="range" id="quality" min="10" max="100" value="90" disabled>
+      </label>
+      <p class="muted small">PNG မှာ quality မသက်ရောက်ပါ။</p>
+      <button id="downloadBtn" class="btn btn-primary btn-big" type="button" disabled>⬇️ Download ပုံသိမ်းရန်</button>
+      <p class="muted" id="outputSize">ထွက်မယ့်ဖိုင်အရွယ်အစား: —</p>
+    </section>
+  </aside>
+</main>
+
+<footer class="footer">
+  <p>🔒 <strong>Privacy:</strong> သင့်ပုံတွေ သင့်ဖုန်း/ကွန်ပျူတာထဲကပဲ လုပ်ပါတယ် — server ကို လုံးဝမတက်ပါဘူး။ အလကား၊ login မလို၊ ကြော်ငြာမပါ။</p>
+  <p class="muted small">Free Image Editor — Background removal uses @imgly/background-removal-browser via CDN when online. All other edits run 100% in your browser.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
