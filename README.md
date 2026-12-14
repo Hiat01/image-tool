@@ -2,6 +2,8 @@
 
 Free image editor — **no server, no login, no payment**. Your images are processed on your phone / computer only.
 
+**Live demo:** https://hiat01.github.io/image-tool/
+
 ## ✨ Features
 
 - **Upload** — choose an image, drag and drop, or paste from the clipboard
